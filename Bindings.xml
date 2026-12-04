@@ -11,6 +11,16 @@
 	<Binding name="CROSSHAIRZ_FLIP" category="ADDONS">
 		CrosshairZ.Camera.Flip()
 	</Binding>
+	<Binding name="CROSSHAIRZ_TURN" category="ADDONS" runOnUp="true">
+		CrosshairZ.Camera.Turn(keystate)
+	</Binding>
+	<Binding name="CROSSHAIRZ_PHOTO" category="ADDONS">
+		CrosshairZ.Photo.Toggle()
+	</Binding>
+	<Binding name="CLICK CrosshairZPlayerMenu:LeftButton" category="ADDONS"></Binding>
+	<Binding name="CLICK CrosshairZHealMode:LeftButton" category="ADDONS"></Binding>
+	<Binding name="CLICK CrosshairZPartyNext:LeftButton" category="ADDONS"></Binding>
+	<Binding name="CLICK CrosshairZPartyPrev:LeftButton" category="ADDONS"></Binding>
 	<Binding name="CLICK CrosshairZNextEnemy:LeftButton" category="ADDONS"></Binding>
 	<Binding name="CLICK CrosshairZPrevEnemy:LeftButton" category="ADDONS"></Binding>
 </Bindings>

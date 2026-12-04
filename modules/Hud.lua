@@ -132,7 +132,7 @@ function H.New(parent)
   -- Arcs are two crescents per side that close almost into a circle around the
   -- crosshair. The images are half rings (128 x 256) whose ring centre sits on
   -- their inner edge, with the outer edge 118 pixels from it.
-  local R_OUTER = 58
+  local R_OUTER = 58 -- set from Ring Size in Layout
   local TEX_W, TEX_H, TEX_R = 128, 256, 118
   local WEIGHTS = {7, 10, 13, 17, 21, 26}
   local R_INNER = 46
@@ -140,6 +140,7 @@ function H.New(parent)
   function hud:Layout(p, centerY)
     local s = p.scale
     local level = Z.Clamp(math.floor((tonumber(p.thick) or 3) + 0.5), 1, 6)
+    R_OUTER = Z.Clamp(tonumber(p.radius) or 58, 30, 120)
     -- the inner arc sits just inside the outer one, however thick it is
     R_INNER = R_OUTER - WEIGHTS[level] * R_OUTER / TEX_R - 4
     self.rOuter = R_OUTER
@@ -155,8 +156,16 @@ function H.New(parent)
       fs:SetFont(STANDARD_TEXT_FONT, math.max(8, math.floor(12 * s + 0.5)), "OUTLINE")
       fs:ClearAllPoints()
       fs:SetPoint(side < 0 and "RIGHT" or "LEFT", self, "CENTER", side * (R_OUTER * s + 6) + p.x, centerY + p.y)
-      fs:SetShown(p.numbers and true or false)
+      local arcOn = (side < 0 and p.showHealth ~= false) or (side > 0 and p.showTarget ~= false)
+      fs:SetShown((p.numbers and arcOn) and true or false)
     end
+    -- each arc can be switched off on its own
+    self.healthOuter:SetShown(p.showHealth ~= false)
+    self.power:SetShown(p.showPower ~= false)
+    self.targetOuter:SetShown(p.showTarget ~= false)
+    self.cast:SetShown(p.showCast ~= false)
+    self.leftNumber:SetShown(p.numbers and p.showHealth ~= false or false)
+    self.rightNumber:SetShown(p.numbers and p.showTarget ~= false or false)
     Put(self.healthOuter, R_OUTER, -1)
     Put(self.power, R_INNER, -1)
     Put(self.targetOuter, R_OUTER, 1)
@@ -172,7 +181,8 @@ function H.New(parent)
     local s = p.scale
     -- everything scales together, so a small HUD keeps its proportions
     local size = math.max(5, p.pipSize * s * (p.orbs and 1.25 or 0.8))
-    local dist = math.max(p.pipDistance, (self.rOuter or 58) + 12) * s
+    -- orbs keep the same gap outside the ring at any Ring Size
+    local dist = ((self.rOuter or 58) + (tonumber(p.pipGap) or 18)) * s
     local step = p.pipSpread
     local mid = (n + 1) / 2
     for i = 1, MAX_ORBS do

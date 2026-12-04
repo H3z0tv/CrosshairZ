@@ -6,21 +6,43 @@ local _, Z = ...
 local W = {}
 Z.W = W
 
-local FONT = STANDARD_TEXT_FONT
+W.FONT = STANDARD_TEXT_FONT
 
+-- after the settings load: a font that has the letters of every language in
+-- the list (the same look, plus Cyrillic), if this game client has it
+function W.UseLanguage()
+  W.FONT = STANDARD_TEXT_FONT
+  local probe = UIParent:CreateFontString(nil, "OVERLAY")
+  local ok, worked = pcall(probe.SetFont, probe, Z.LANGUAGE_FONT.bg, 12, "")
+  if ok and worked ~= false then
+    W.FONT = Z.LANGUAGE_FONT.bg
+  end
+  probe:Hide()
+end
+
+-- every text in the window goes through the translation
+local L = function(text)
+  return Z.L(text)
+end
+
+-- dark slate with thin cool-grey lines
 W.C = {
-  bg = {0.03, 0.034, 0.044, 0.97},
-  bar = {0.015, 0.018, 0.024, 1},
-  card = {1, 1, 1, 0.04},
-  line = {1, 1, 1, 0.1},
-  field = {0, 0, 0, 0.5},
-  text = {0.94, 0.95, 0.97},
-  muted = {0.56, 0.6, 0.66},
-  off = {0.27, 0.29, 0.33}
+  bg = {0.043, 0.051, 0.058, 0.97}, -- the window
+  bar = {0.035, 0.042, 0.048, 1}, -- top strip
+  side = {0.055, 0.065, 0.073, 1}, -- sidebar, dialogs
+  page = {0.05, 0.06, 0.068, 1}, -- the page frame
+  inner = {0.043, 0.052, 0.06, 1}, -- the settings area inside the page
+  card = {0.1, 0.115, 0.13, 0.85},
+  line = {0.2, 0.235, 0.255, 1},
+  field = {0.035, 0.042, 0.048, 1},
+  text = {0.9, 0.92, 0.93},
+  muted = {0.58, 0.62, 0.66},
+  off = {0.24, 0.27, 0.3}
 }
 local C = W.C
 
 W.THEMES = {
+  mint = {"Mint", 0.24, 0.88, 0.62},
   green = {"Crosshair Green", 0.49, 1, 0.31},
   ice = {"Ice Blue", 0.38, 0.76, 1},
   gold = {"Satin Gold", 0.85, 0.72, 0.45},
@@ -28,8 +50,10 @@ W.THEMES = {
   violet = {"Violet", 0.66, 0.5, 1}
 }
 
+W.THEME_ORDER = {"mint", "green", "ice", "gold", "crimson", "violet"}
+
 function W.Accent()
-  local t = W.THEMES[Z.G and Z.G.theme or "green"] or W.THEMES.green
+  local t = W.THEMES[Z.G and Z.G.theme or "mint"] or W.THEMES.mint
   return t[2], t[3], t[4]
 end
 
@@ -117,7 +141,11 @@ end
 
 function W.Text(parent, size, color, justify)
   local fs = parent:CreateFontString(nil, "OVERLAY")
-  fs:SetFont(FONT, size or 12, "")
+  fs:SetFont(W.FONT, size or 12, "")
+  local set = fs.SetText
+  fs.SetText = function(self, text)
+    set(self, L(text))
+  end
   local c = color or C.text
   fs:SetTextColor(c[1], c[2], c[3])
   fs:SetJustifyH(justify or "LEFT")
@@ -162,9 +190,9 @@ function W.Tip(frame, title, body)
     end
     GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
     if t then
-      GameTooltip:AddLine(t, 1, 1, 1)
+      GameTooltip:AddLine(L(t), 1, 1, 1)
     end
-    GameTooltip:AddLine(b, C.muted[1], C.muted[2], C.muted[3], true)
+    GameTooltip:AddLine(L(b), C.muted[1], C.muted[2], C.muted[3], true)
     GameTooltip:Show()
   end)
   frame:HookScript("OnLeave", function()
@@ -203,7 +231,7 @@ end
 function W.EditBox(parent)
   local eb = CreateFrame("EditBox", nil, parent)
   eb:SetAutoFocus(false)
-  eb:SetFont(FONT, 12, "")
+  eb:SetFont(W.FONT, 12, "")
   eb:SetTextColor(C.text[1], C.text[2], C.text[3])
   eb:SetTextInsets(8, 8, 0, 0)
   W.Fill(eb, C.field)
@@ -323,14 +351,103 @@ end
 local TRACK = 150
 function Make.slider(parent, item)
   local f = Row(parent, item)
+  f.label:SetPoint("RIGHT", -(INSET + 290), 0)
   local min, max, step = item.min or 0, item.max or 1, item.step or 0.01
-  local value = W.Text(f, 12, C.muted, "RIGHT")
-  value:SetPoint("RIGHT", -INSET, 0)
-  value:SetWidth(50)
+
+  local function Format(v)
+    if item.pct then
+      return string.format("%d%%", math.floor(v * 100 + 0.5))
+    elseif step >= 1 then
+      return tostring(math.floor(v + 0.5))
+    end
+    return string.format("%.2f", v)
+  end
+
+  local function Snap(v)
+    return Z.Clamp(math.floor((v - min) / step + 0.5) * step + min, min, max)
+  end
+
+  local function Put(v)
+    v = Snap(v)
+    if v ~= Get(item) then
+      Set(item, v)
+    end
+  end
+
+  -- typed value: click the number, type, press Enter (Esc cancels)
+  local box = W.EditBox(f)
+  box:SetSize(54, 22)
+  box:SetPoint("RIGHT", -INSET, 0)
+  box:SetJustifyH("CENTER")
+  box:SetTextInsets(4, 4, 0, 0)
+  local cancelled = false
+  box:SetScript("OnEditFocusGained", function(self)
+    local v = Get(item) or min
+    self:SetText(item.pct and tostring(math.floor(v * 100 + 0.5)) or Format(v))
+    self:HighlightText()
+  end)
+  box:SetScript("OnEnterPressed", box.ClearFocus)
+  box:SetScript("OnEscapePressed", function(self)
+    cancelled = true
+    self:ClearFocus()
+  end)
+  box:SetScript("OnEditFocusLost", function(self)
+    if not cancelled and not Off(item) then
+      local n = tonumber((self:GetText() or ""):match("%-?[%d%.]+"))
+      if n then
+        Put(item.pct and n / 100 or n)
+      end
+    end
+    cancelled = false
+    self:SetText(Format(Get(item) or min))
+  end)
+
+  -- - and + buttons; hold to keep stepping
+  local function Stepper(label, dir)
+    local b = W.Button(f, label, 22, 22)
+    b.label:SetFont(W.FONT, 14, "")
+    local held, wait = false, 0
+    local function Nudge()
+      if not Off(item) then
+        Put((Get(item) or min) + dir * step)
+      end
+    end
+    b:SetScript("OnMouseDown", function()
+      held, wait = true, 0.4
+      Nudge()
+    end)
+    b:SetScript("OnMouseUp", function()
+      held = false
+    end)
+    b:SetScript("OnHide", function()
+      held = false
+    end)
+    b:SetScript("OnUpdate", function(_, e)
+      if not held then
+        return
+      end
+      if not IsMouseButtonDown("LeftButton") then
+        held = false
+        return
+      end
+      wait = wait - e
+      if wait <= 0 then
+        wait = 0.05
+        Nudge()
+      end
+    end)
+    return b
+  end
+  local plus = Stepper("+", 1)
+  plus:SetPoint("RIGHT", box, "LEFT", -6, 0)
+
   local track = CreateFrame("Frame", nil, f)
   track:SetSize(TRACK, 18)
-  track:SetPoint("RIGHT", -(INSET + 62), 0)
+  track:SetPoint("RIGHT", plus, "LEFT", -12, 0)
   track:EnableMouse(true)
+  local minus = Stepper("-", -1)
+  minus:SetPoint("RIGHT", track, "LEFT", -12, 0)
+
   local line = track:CreateTexture(nil, "ARTWORK")
   line:SetHeight(3)
   line:SetPoint("LEFT")
@@ -342,15 +459,6 @@ function Make.slider(parent, item)
   local knob = track:CreateTexture(nil, "OVERLAY")
   knob:SetSize(22, 22)
   knob:SetTexture(Z.MEDIA .. "pip")
-
-  local function Format(v)
-    if item.pct then
-      return string.format("%d%%", math.floor(v * 100 + 0.5))
-    elseif step >= 1 then
-      return tostring(math.floor(v + 0.5))
-    end
-    return string.format("%.2f", v)
-  end
 
   local key = {}
   local function Paint(k)
@@ -367,11 +475,7 @@ function Make.slider(parent, item)
     local x = GetCursorPosition() / scale
     local left = track:GetLeft() or 0
     local k = Z.Clamp((x - left) / TRACK, 0, 1)
-    local v = min + (max - min) * k
-    v = Z.Clamp(math.floor(v / step + 0.5) * step, min, max)
-    if v ~= Get(item) then
-      Set(item, v)
-    end
+    Put(min + (max - min) * k)
   end
   track:SetScript("OnMouseDown", function()
     if not Off(item) then
@@ -395,12 +499,14 @@ function Make.slider(parent, item)
   function f.Refresh()
     local v = Get(item) or min
     W.Glide(key, Z.Clamp((v - min) / (max - min), 0, 1), Paint, dragging and 40 or 14)
-    value:SetText(Format(v))
+    if not box:HasFocus() then
+      box:SetText(Format(v))
+    end
+    box:SetEnabled(not Off(item))
     Dim(f, item)
   end
   return f, ROW
 end
-
 -- One shared list for every dropdown
 local list
 local function ListFrame()
@@ -432,7 +538,7 @@ local function OpenList(owner, choices, current, onPick)
   end
   l.owner = owner
   l:SetScale((owner:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1))
-  local rowH, maxRows = 22, 14
+  local rowH, maxRows = 22, 18
   local n = #choices
   local cols = math.max(1, math.ceil(n / maxRows))
   local colW = math.max(owner:GetWidth() or 0, 170)
@@ -805,14 +911,13 @@ function W.Card(parent, card, width, refreshers)
   local f = CreateFrame("Frame", nil, parent)
   local y = 0
   if card.title then
-    local t = W.Text(f, 11)
-    t:SetPoint("TOPLEFT", 2, y - 4)
-    t:SetText(W.AccentHex() .. tostring(Resolve(card.title)):upper() .. "|r")
-    local rule = f:CreateTexture(nil, "ARTWORK")
-    rule:SetHeight(1)
-    rule:SetPoint("TOPLEFT", 0, y - 22)
-    rule:SetPoint("TOPRIGHT", 0, y - 22)
-    rule:SetColorTexture(1, 1, 1, 0.1)
+    local bar = f:CreateTexture(nil, "ARTWORK")
+    bar:SetSize(2, 14)
+    bar:SetPoint("TOPLEFT", 0, y - 3)
+    bar:SetColorTexture(W.Accent())
+    local t = W.Text(f, 14)
+    t:SetPoint("TOPLEFT", 10, y - 3)
+    t:SetText(tostring(Resolve(card.title)))
     y = y - 28
   end
   if card.note then
@@ -825,7 +930,10 @@ function W.Card(parent, card, width, refreshers)
     y = y - math.max(approx, n:GetStringHeight() or 0) - 8
   end
 
+  card.__frame = f
   local items = card.items or {}
+  local rows = {}
+  local top = y
   local i = 1
   while i <= #items do
     local item = items[i]
@@ -837,6 +945,9 @@ function W.Card(parent, card, width, refreshers)
         i = i + 1
       end
       ctrl, h = ButtonRow(f, run, width)
+      for _, b in ipairs(run) do
+        b.__row = ctrl
+      end
     else
       i = i + 1
       local maker = Make[item.type]
@@ -846,20 +957,33 @@ function W.Card(parent, card, width, refreshers)
     end
     if ctrl then
       ctrl:SetWidth(width)
-      ctrl:ClearAllPoints()
-      ctrl:SetPoint("TOPLEFT", 0, y)
       if ctrl.Refresh then
         refreshers[#refreshers + 1] = ctrl.Refresh
       end
-      if item.visible then
-        refreshers[#refreshers + 1] = function()
-          ctrl:SetShown(item.visible())
-        end
+      rows[#rows + 1] = {ctrl = ctrl, h = h or ctrl:GetHeight(), item = item}
+      if item.type ~= "button" then
+        item.__row = ctrl
       end
-      y = y - (h or ctrl:GetHeight()) - 2
     end
   end
-  local height = -y + 6
-  f:SetSize(width, height)
+
+  -- stacks the rows that are showing; hidden rows leave no gap
+  function f.Relayout()
+    local yy = top
+    for _, row in ipairs(rows) do
+      local show = not row.item.visible or row.item.visible()
+      row.ctrl:SetShown(show and true or false)
+      if show then
+        row.ctrl:ClearAllPoints()
+        row.ctrl:SetPoint("TOPLEFT", 0, yy)
+        yy = yy - row.h - 2
+      end
+    end
+    local hh = -yy + 6
+    f:SetSize(width, hh)
+    return hh
+  end
+  local height = f.Relayout()
   return f, height
 end
+

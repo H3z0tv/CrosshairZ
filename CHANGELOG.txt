@@ -1,5 +1,74 @@
 Crosshair Z - Changelog
 
+1.1.3 - 2026-12-01
+- Fixed: Follow in the player menu was blocked by the game. Follow, Trade, Duel and Inspect now run the same way as typing /follow, /trade, /duel and /inspect.
+
+1.1.2 - 2026-12-01
+- Player Menu now only comes up when the crosshair is on a player: the speech bubble shows while you look at them, and F opens the menu.
+- Your target stays on the player while the menu is open and after it closes: a click on empty ground no longer drops them, so you can look at them and press F again.
+
+1.1.1 - 2026-12-01
+- Prompts: new Key Size and Name Text Size settings, so the key and the name under the prompt can be sized on their own.
+
+1.1.0 - 2026-12-01
+- Prompt Style: the interaction prompt now comes in four looks. Enso (the brush circle you had), Hex Cell (a hexagon with the key on its bottom point), Gold Gem (a gem in a gold setting that glows softly) and Rune Circle (a slowly turning ring of runes). Pick it on the Prompts page.
+- Player Menu: press your Interact key with the crosshair on another player (or with a player targeted and nothing under the crosshair). Crosshair Z's own menu fades in beside the crosshair: the player's portrait, name in class color, level, class and guild, then Whisper, Inspect, Invite To Group, Trade, Follow, Duel, Add Friend and More Options for the game's full menu. Rows slide in one after another, light up and glide on hover. It fades out when you pick something, press Esc, change target or start a fight; with More Options it waits until the game's menu closes. You can switch to the game's menu instead. On NPCs and objects Interact works as usual. Out of combat. Settings on the Aim Mode page.
+- When the crosshair is on a player you can open the menu for, the prompt shows the speech bubble with the player's name.
+- The key cap on the prompt stays still now while the icon moves.
+
+1.0.9 - 2026-11-30
+- Search box at the top of every settings page: type any word (for example distance or photo) and click a result to jump straight to that setting, which flashes so you can spot it. Enter opens the first result, Esc clears the search. Works in English and Bulgarian.
+
+1.0.8 - 2026-11-29
+- Distance: how far your target is, shown by the crosshair (under 5 yd, under 30 yd, over 40 yd and so on), measured with your own spells' ranges. Green in melee range, yellow in ranged range, red when out of range. Position, size and only-in-combat options on the Crosshair page.
+- Photo Mode: hides the whole interface, the crosshair and nameplates, and slowly turns the camera around your character for screenshots. Use its key, the button on the Camera page or /cz photo. The key again, Esc or a fight ends it.
+- Bulgarian language for the settings window, the setup wizard and the profile windows. Pick it with Language at the top of the window; it switches after a reload.
+
+1.0.7 - 2026-11-24
+- Built-in click actions that need no macro: Target What I Aim At, Attack What I Aim At, Send Pet At What I Aim At, Ping What I Aim At, and Skull, Cross or Remove Marker on what you aim at.
+- Left click now uses Target What I Aim At by default. Before, it asked for a macro called TARGET, and anyone without that macro silently got Bar 1 Button 1 instead.
+- Mouse Actions can use Bars 1 to 8 (before: 1 to 3).
+- Click bindings are set again after keybinds change and after loading screens, so they can't go dead until a reload. They are never changed while the camera is turning.
+- Mouse Actions warns when a bar your clicks use looks turned off in Edit Mode.
+- Spells Go Where You Aim: bar spells on your clicks go to what the crosshair is on without targeting it first. Ground spells from an editable list drop on the crosshair at once. Optional for keyboard keys too. Druids and Rogues keep Bar 1 normal because it changes with forms and stealth.
+- Healer Mode key: healing spells go to the friend under the crosshair, else your friendly target, else you. Works in combat, with a tag above the crosshair while on.
+- Party Cycle keys: step through your party or raid as your target, in combat too, with the member's name and health under the crosshair.
+- Turn Camera Around key: tap to turn the view around, hold to look behind you only while held.
+- Auto Cursor also frees the cursor for right-click menus and while the Housing editor is open.
+
+1.0.6 - 2026-11-19
+- New default profile. Settings you changed yourself stay as they are; settings you never touched follow the new defaults.
+- Crosshair: head tracking on (follows your character's head height as you zoom), opacity out of combat 75%, slightly higher position.
+- Crosshair HUD: bigger (90%), arcs closer to the crosshair, thinner arcs (3), smaller and wider spread orbs closer to the arcs, health, power, target and cast arcs all on.
+- Crosshair Aim no longer prioritizes enemies, the next suggested cast is off, and the interact key shows on the prompt.
+- Mouse Actions: right click runs Bar 3 button 12.
+- Tooltips during Aim Mode show in their normal place.
+
+1.0.5 - 2026-11-16
+- New look for the settings window: a sidebar with the pages under headings, on/off switches right in the list, a framed page with its heading, a top strip with theme, window scale and profile, and tools at the bottom of the sidebar. New Mint theme as the default.
+
+1.0.4 - 2026-11-16
+- Auto Cursor catches far more windows: inspect, bank and warband bank, dressing room, socketing and upgrade windows, calendar and more, plus bag addons (ElvUI, Baganator, BetterBags, Bagnon, AdiBags, ArkInventory and others) and any window that closes with Escape. Character, bag and bank windows drawn by UI addons (like H3z0 UI) are found on their own too. Opening one frees the cursor, closing it brings Aim Mode back.
+- The interaction prompt only shows while Aim Mode runs. With the cursor free (Aim Mode off, or a window like the map open) it stays hidden, even when you stand next to someone you can talk to.
+
+1.0.3 - 2026-11-15
+- Fixed the cursor showing on top of the crosshair after logging in until you clicked: the game's cursor centering setting was still on from your last session when Aim Mode started, which the game has handled badly since patch 10.2. It is now turned off when the addon loads and when you log out, and before every start it is off and only switched on once mouse look runs. Sticky cursor centering is on together with the aiming settings. Aim Mode also waits while the login or loading screen is up.
+- Mouse Actions no longer re-apply all eight mouse-click bindings every time settings are applied (also right after login, while Aim Mode was already running). Only clicks that really changed are touched.
+- Aim Mode rebuilt around the game's own mouse look: a loading screen ends it, and a check every 0.15 seconds starts it again as soon as nothing should pause it. The Aim Mode key looks at what the game is doing right now: cursor showing turns Aim Mode on, mouse look running turns it off. One press always does what you see, also right after logging in.
+- Quieter chat: no more messages for Aim Mode being paused, the profile switching with your specialization, or moving and wizard tips. The DynamicCam notice at login and Settings closed for combat stay. /cz status still shows everything.
+
+1.0.2 - 2026-11-15
+- Mouse Actions can now use every button of Action Bar 1, Bar 2 (bottom left) and Bar 3 (bottom right).
+- Run A Macro shows a list of your own macros (account and character) with their icons to pick from, instead of typing a name. A macro this character does not have is marked in red.
+- The macro row only shows for clicks set to Run A Macro, and settings pages close up around rows that are hidden.
+
+1.0.1 - 2026-11-15
+- New Ring Size slider on the Crosshair HUD page: brings the arcs closer to the crosshair (or further out) without changing the HUD size.
+- Class resource orbs now keep the same gap outside the arcs at any Ring Size. Their Distance slider is now Distance From Ring.
+- Prompts page: Show Spell Keybind sits with the suggested spell, and the interaction prompt has its own Show Interact Key switch.
+- Every slider has - and + buttons (hold to keep going) and a number box: click the number, type a value and press Enter. Percent sliders take plain numbers like 75.
+- Key names are shorter and readable, also for controllers: Ctrl+Shift+D-pad Up shows as CS-DUp instead of CSPADDUP.
+
 1.0.0 - 2026-11-13
 - Crosshair Z is rebuilt from the ground up: all new code, a new settings window and new images.
 - Uses the Ace3 libraries (AceAddon, AceEvent, AceDB, AceConsole) for start-up, events, saved settings and slash commands. Settings are saved in a new file, so they start fresh once more.
@@ -17,6 +86,9 @@ Crosshair Z - Changelog
 - Interaction prompt: a brush-stroke circle sweeps in around the icon and slowly turns while the prompt is up. Prompts fade in and out instead of popping.
 - When Aim Mode turns off, the cursor comes back where you left it instead of the middle of the screen.
 - Crosshair HUD redesigned: two crescents on each side close almost into a circle around the crosshair, thickest in the middle and tapering at the ends, with a dark rim so they read on any ground and a soft neon glow. Your health and power on the left, your target's health and cast on the right, health percent beside each side. Options: Arc Style (smooth or with quarter marks), Neon Glow, Show Percent, Arc Thickness.
+- Crosshair colors: red while you look at or hover an enemy that is not your target, green once that enemy is your target (also when you look away), light blue on friendly NPCs and players, yellow on objects and corpses, white on nothing. It reacts right away, fades between colors, and grows a little while it is on something (Grow On Units And Objects). Range Colors only tint the green.
+- Each HUD arc can be switched off on its own: Your Health, Your Power, Target Health and Target Cast (Crosshair HUD page). Class resource orbs keep their own switch.
+- Crosshair Z is now free software under the GNU General Public License v3 (or later). See LICENSE.txt and NOTICE.txt.
 - 24 new crosshair styles with a dark rim so they stay visible on any background. The crosshair now sits above your character by default.
 - New settings window: groups along the top, pages under them, one column of settings, smooth scrolling, animated switches and sliders, five color themes and a window scale.
 - New Target Hold page: hold key, switch target, cycle keys, auto hold, marker and optional sounds.
@@ -26,91 +98,3 @@ Crosshair Z - Changelog
 - Every setting lives in a profile, including mouse actions, and profiles can follow your specialization.
 - Undo All Changes puts back the game settings Crosshair Z changed, as they were before it first changed them.
 - Type /cz status to see the version, whether Aim Mode is on, what paused it, and where the crosshair is.
-
-0.1.8 - 2026-11-13
-- Cycle Lock keys: two new keybinds, Cycle Lock - Next Enemy and Cycle Lock - Previous Enemy (Mouse Look page). They use the game's own enemy cycling, so they work in combat, and the enemy you cycle to is locked (turn that off with Cycle Keys Lock The New Target).
-- Target Lock marker: the TARGET LOCKED tag now flashes and reads TARGET CASTING while your locked enemy is casting, and pulses softly every few seconds. Both can be turned off.
-- Lock sounds: optional sounds for locking, unlocking, cycling and when your locked target starts a cast. Off by default. Pick each sound, the sound channel, and use Test Sounds to hear them.
-- Auto Lock (off by default): locks an enemy when you land your first harmful spell on it.
-- Undo All Changes and /czundo now put your game settings back to what you had before Crosshair Z, saved on a fresh install before anything is changed. If Crosshair Z was installed before this version, your own values were not saved and Blizzard defaults are used, as before.
-
-0.1.7 - 2026-11-09
-- Resource Orbs: the class resource dots around the reticle (combo points for Rogue and Druid, holy power, soul shards, chi, arcane charges, essence, runes) are now gold-ringed orbs. Same spot and same Placement, Distance, Spacing and Size controls as the old dots. All settings are on the Reticle HUD page under Class Resources, and the HUD preview shows the orbs.
-- Animated: a new point pops in with a flash and a striped shine, spent points shrink away one after another, essence shows the next point charging, and a full set glows softly.
-- The orbs are part of the Reticle HUD: they show, fade and dim with it, so Show HUD, HUD Opacity, HUD Size and Offset all apply, and they hide out of combat the same way the dots did. Choose red orbs or a color per resource.
-- Turn Orb Style off to go back to the small dots. If you had the dots turned off, the orbs start off too.
-
-0.1.6 - 2026-11-08
-- Tooltips During Mouse Look (Mouse Look page): Hide, Show, or show only while holding Shift, Ctrl or Alt. When shown, you get the tooltip of whatever is under the crosshair.
-- Tooltip Position: next to the crosshair or at the game's default tooltip position.
-
-0.1.5 - 2026-11-08
-- Fixed: the interaction prompt showed an empty badge on lootable corpses. Prompts now show Crosshair Z's own bag, speech bubble and gear icons in a flat teal style, without the ring and background; the glow is off by default.
-- Setup Wizard on first install: Free Look key, crosshair style, HUD and camera in a few steps. Run it again any time with /cz wizard or the Setup Wizard button.
-- What's New popup on the first login after an update.
-- 25 new Crosshair Z crosshair styles and a style browser on the Crosshair page: click a style to use it.
-- Crosshair states: dim or hide the crosshair while mounted, and hide or keep a faint crosshair while Free Look is off.
-- Crosshair cast feedback: grows while you cast or channel, pulses when the cast lands, shakes when it's interrupted.
-- Weapons can follow Free Look: drawn when it turns on, put away when it turns off (out of combat).
-- Free Look vignette: darker screen edges while Free Look is on, with adjustable strength.
-- Base Camera: field of view, max zoom distance, zoom scroll speed and head tracking strength.
-- Motion Sickness Protection: Crosshair Z never moves the camera off-center or makes it follow head movement.
-- Target Lock keybind: keeps your current target while you aim elsewhere. Choose Toggle or Switch Target behavior.
-- Flip Camera keybind: moves the camera to your other shoulder.
-- Unit Outlines option for the game's outline around mouseover, target and group units.
-- Macro Composer: build a cast macro aimed at your crosshair target, mouseover, cursor, focus or yourself and save it in one click.
-
-0.1.4 - 2026-11-07
-- Interaction prompt shows a bag icon and Press F to loot on corpses you can loot. NPCs show Press F to talk, objects Press F to interact.
-
-0.1.3 - 2026-11-07
-- True Reticle is now Crosshair Z: new name, new logo, new commands /cz, /crosshairz and /czundo.
-- Fixed: the suggested cast ignored Only In Combat and the Show Suggested Cast switch and stayed on screen.
-- A PREVIEW label shows under the crosshair while the settings window is open, so preview elements aren't mistaken for real ones.
-- Live editing: while the settings window is open, the crosshair, Reticle HUD and Assist HUD stay on screen with sample values, so every change shows the moment you make it. Hide rules like Only in combat pause while you edit.
-- Preview box with the crosshair, arcs and Assist HUD prompts at the top of the Crosshair, Smart Crosshair, Reticle HUD and Assist HUD pages.
-- The settings window opens on the left side so the middle of the screen stays visible.
-- Text fields in the settings window now save when you click away, switch pages or close the window, not only on Enter. Esc still cancels.
-- New Reticle HUD: arcs around the crosshair show your health and power on the left and your target's health and cast on the right. The target arc glows when an enemy is in execute range.
-- HUD Size & Position: size from 25% to 200%, thin, normal or thick arcs, background ring strength, and horizontal and vertical offsets. Pips can sit below, above, left or right, with adjustable distance, spacing and size, and no longer overlap the arcs.
-- Live preview of the crosshair, arcs and pips at the top of the HUD Size & Position settings.
-- Show HUD: only in combat (default), in combat or with a target, or always.
-- Class resource pips under the crosshair: combo points, holy power, soul shards, chi, arcane charges, essence and runes.
-- Hit and kill feedback: a hit marker flashes on the crosshair when you deal damage (bigger and gold on crits), and a red marker with a glow when your enemy dies.
-- New Assist HUD: the next spell the game suggests for your rotation (Assisted Combat) shows as an icon next to the crosshair with its keybind (or your mouse click while in Free Look), and an interaction prompt shows your Interact key and the name when the crosshair is on an NPC or object. Size, position, opacity and combat options for both.
-- Interaction prompt now reads Press F to interact (with your key) under the name, glows softly, and the game shows the name above the NPC or object you can interact with.
-- Assist HUD prompts can be moved: Move Prompts button or /cz move, drag them, then press Done.
-- New installs start with the Dot crosshair and middle mouse button as the Free Look toggle (only if nothing else is bound to it).
-- New Smart Crosshair: the crosshair turns green in melee range, yellow in ranged range and red when nothing reaches. Range spells are picked from your spellbook automatically, or you can set your own.
-- Crosshair hide rules: show always, only in combat or only with an enemy target, and hide in flight form, when idle, without a target, on friendly or dead targets, or when out of range.
-- Combat opacity: separate crosshair opacity in and out of combat.
-- Head tracking: the crosshair follows your character's head height as you zoom in and out.
-- Screen effects: purple screen edges while stealthed and red pulsing edges at low health.
-- New Situational Camera (off by default): zoom, shoulder offset, head movement and field of view change by situation. 16 situations: dead, flight path, skyriding, NPC dialogue, PvP, boss, combat, dungeon, stealth, swimming, vehicle, mounted, sitting, fishing, indoors and world.
-- Skyriding zoom grows with your speed, and the camera slowly orbits around you while you /sit, /kneel or /sleep.
-- New Profiles: HUD, Smart Crosshair and Camera settings are saved in profiles. Create, copy, reset and delete profiles, and use a different profile per specialization.
-- Preview buttons for the HUD, hit, crit and kill markers and the low health effect.
-- Settings window: new HUD & Camera section, Profiles page, color pickers and a Profile card on Home.
-
-0.1.1 - 2026-11-06
-- New settings window (/cz): sidebar navigation, Home page with player card, status cards, quick actions and recent pages, Patch Notes page, theme picker and panel scale.
-- Settings are split into Mouse Look, Reticle Targeting, Crosshair, Click Casting and Advanced pages. Reticle Targeting and Crosshair can be switched on or off right from the sidebar.
-- Game Options > AddOns > Crosshair Z now has an Open Crosshair Z button.
-- /cz followed by a page name opens that page directly, for example /cz crosshair.
-- New option: Show Target Circle (Reticle Targeting, on by default). Turns the circle under your target back on at every login, including on WoW: Forever.
-- New Crosshair Z logo (addon list icon and About page).
-- Crosshair Z colors are now green to match the logo (title, Mouse Look headers and labels).
-
-0.1.0 - 2026-11-06
-- First release of Crosshair Z.
-- Supports Retail Midnight (12.1.5) and WoW: Forever from one download.
-- Free Look: turn the camera with the mouse without holding right click (toggle or hold keybind).
-- Reticle Targeting: aim the crosshair at enemies to target them; @mouseover and @cursor macros work with the crosshair.
-- Mouse Click Casting: free your mouse buttons to cast up to 8 abilities while Free Look is on.
-- Cursor Unlock: the cursor is released automatically when bags, map, character panel and other windows open.
-- Action Camera preset, shoulder offset, sticky crosshair and 13 crosshair styles.
-- Crosshair colors are safe with Midnight secret values in dungeons, raids and combat.
-- Vendor mount detection now works on every client language.
-- Tooltip hiding during Free Look no longer replaces the game tooltip's own scripts.
-- Commands: /cz or /crosshairz opens settings, /czundo reverts all changes and disables the addon.
-- Keybinds are under Options > Keybindings > AddOns > Crosshair Z.

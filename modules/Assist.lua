@@ -28,11 +28,25 @@ local function BindingForSlot(slot)
   end
 end
 
+-- Short, readable key names: "CTRL-SHIFT-PADDUP" becomes "CS-DUp", "SHIFT-BUTTON4" "S-M4"
+local PAD = {
+  PADDUP = "DUp", PADDDOWN = "DDown", PADDLEFT = "DLeft", PADDRIGHT = "DRight", PAD1 = "A", PAD2 = "B", PAD3 = "X",
+  PAD4 = "Y", PADLSHOULDER = "LB", PADRSHOULDER = "RB", PADLTRIGGER = "LT", PADRTRIGGER = "RT", PADLSTICK = "LS",
+  PADRSTICK = "RS", PADBACK = "Back", PADFORWARD = "Start", PADSYSTEM = "Home", PADSOCIAL = "Share"
+}
 local function ShortKey(key)
-  key = key:gsub("SHIFT%-", "S"):gsub("CTRL%-", "C"):gsub("ALT%-", "A")
-  key = key:gsub("MOUSEWHEELUP", "WU"):gsub("MOUSEWHEELDOWN", "WD"):gsub("BUTTON", "M"):gsub("NUMPAD", "N")
-  return key
+  local mods = ""
+  for _, m in ipairs({{"CTRL%-", "C"}, {"SHIFT%-", "S"}, {"ALT%-", "A"}, {"META%-", "M"}}) do
+    if key:find(m[1]) then
+      mods = mods .. m[2]
+      key = key:gsub(m[1], "")
+    end
+  end
+  key = PAD[key] or key
+  key = key:gsub("MOUSEWHEELUP", "WU"):gsub("MOUSEWHEELDOWN", "WD"):gsub("^BUTTON", "M"):gsub("^NUMPAD", "N")
+  return mods ~= "" and (mods .. "-" .. key) or key
 end
+A.ShortKey = ShortKey
 
 -- returns text, mouse side ("l"/"r") or nil
 local function KeyFor(spellID)
@@ -139,6 +153,14 @@ prompt.enso = prompt:CreateTexture(nil, "ARTWORK", nil, -1)
 prompt.enso:SetTexture(Z.MEDIA .. "enso")
 prompt.enso:SetVertexColor(TEAL[1], TEAL[2], TEAL[3])
 prompt.enso:SetPoint("CENTER", prompt, "TOP", 0, -19)
+-- frames for the other prompt styles (Hex Cell, Gold Gem, Rune Circle)
+prompt.frame = prompt:CreateTexture(nil, "ARTWORK", nil, -2)
+prompt.frame:SetPoint("CENTER", prompt, "TOP", 0, -19)
+prompt.core = prompt:CreateTexture(nil, "ARTWORK", nil, -1)
+prompt.core:SetTexture(Z.MEDIA .. "prompt_gem_core")
+prompt.core:SetPoint("CENTER", prompt, "TOP", 0, -19)
+prompt.style = "enso"
+prompt.iconSize = 34
 prompt.appear = 0
 prompt.dots = {}
 for i = 1, 3 do
@@ -151,7 +173,7 @@ end
 prompt.cap = prompt:CreateTexture(nil, "ARTWORK")
 prompt.cap:SetTexture(Z.MEDIA .. "keycap")
 prompt.cap:SetSize(30, 30)
-prompt.cap:SetPoint("TOP", prompt.icon, "BOTTOM", 0, -24)
+prompt.cap:SetPoint("CENTER", prompt, "TOP", 0, -73)
 prompt.hint = prompt:CreateFontString(nil, "OVERLAY")
 prompt.hint:SetFont(STANDARD_TEXT_FONT, 13, "OUTLINE")
 prompt.hint:SetPoint("CENTER", prompt.cap, "CENTER", 0, 1)
@@ -162,6 +184,45 @@ prompt.name:SetPoint("TOP", prompt.cap, "BOTTOM", 0, -3)
 prompt.kind, prompt.clock = "use", 0
 prompt:Hide()
 Draggable(prompt, "promptX", "promptY")
+
+-- How each style looks: its frame, the icon's color and size, and where the key sits
+local STYLES = {
+  enso = {key = -73, cap = true},
+  hex = {frame = "prompt_hex", size = 88, key = -62, cap = true, icon = 30},
+  gem = {frame = "prompt_gem_set", size = 72, core = true, key = -66, cap = false, icon = 26,
+    iconColor = {0.78, 0.97, 0.9}, coreColor = {0.1, 0.58, 0.5}},
+  rune = {frame = "prompt_rune", size = 84, key = -68, cap = false, icon = 30, iconColor = {0.82, 0.9, 1},
+    frameColor = {0.5, 0.72, 1}}
+}
+
+local function SetStyle(name)
+  local st = STYLES[name] or STYLES.enso
+  prompt.style = STYLES[name] and name or "enso"
+  prompt.enso:SetShown(prompt.style == "enso")
+  -- the frames of the other styles start hidden, sized and upright, so only
+  -- the chosen style ever shows
+  prompt.frame:SetRotation(0)
+  prompt.frame:SetSize(st.size or 72, st.size or 72)
+  prompt.core:SetSize(st.size or 72, st.size or 72)
+  prompt.frame:SetShown(st.frame ~= nil)
+  if st.frame then
+    prompt.frame:SetTexture(Z.MEDIA .. st.frame)
+    local c = st.frameColor or (name == "gem" and {1, 1, 1}) or TEAL
+    prompt.frame:SetVertexColor(c[1], c[2], c[3])
+  end
+  prompt.core:SetShown(st.core == true)
+  if st.coreColor then
+    prompt.core:SetVertexColor(st.coreColor[1], st.coreColor[2], st.coreColor[3])
+  end
+  local ic = st.iconColor or TEAL
+  prompt.icon:SetVertexColor(ic[1], ic[2], ic[3])
+  prompt.iconSize = st.icon or 34
+  prompt.cap:ClearAllPoints()
+  prompt.cap:SetPoint("CENTER", prompt, "TOP", 0, st.key)
+  prompt.cap:SetAlpha(st.cap and 1 or 0)
+end
+A.SetPromptStyle = SetStyle
+SetStyle("enso")
 
 -- bag hops, speech bubble types, gear turns
 prompt:HookScript("OnShow", function(self)
@@ -182,11 +243,30 @@ prompt:SetScript("OnUpdate", function(self, e)
   self.enso:SetSize(ring, ring)
   self.enso:SetRotation(-(1 - k) * 2.2 - GetTime() * 0.35)
   self.enso:SetAlpha(k * (0.82 + 0.12 * math.sin(GetTime() * 2.4)))
-  local lift, size = 0, 34
+  -- the other styles: each frame comes in with a small pop
+  local st = self.style
+  if st == "hex" then
+    local s = 88 * (1.2 - 0.2 * k)
+    self.frame:SetSize(s, s)
+    self.frame:SetAlpha(k * (0.85 + 0.1 * math.sin(GetTime() * 2.4)))
+  elseif st == "gem" then
+    local s = 72 * (1.25 - 0.25 * k)
+    self.frame:SetSize(s, s)
+    self.frame:SetAlpha(k)
+    self.core:SetSize(s, s)
+    self.core:SetAlpha(k * (0.75 + 0.25 * math.sin(GetTime() * 3)))
+  elseif st == "rune" then
+    local s = 84 * (1.3 - 0.3 * k)
+    self.frame:SetSize(s, s)
+    self.frame:SetRotation(-GetTime() * 0.4)
+    self.frame:SetAlpha(k * (0.8 + 0.15 * math.sin(GetTime() * 2)))
+  end
+  local base = self.iconSize or 34
+  local lift, size = 0, base
   if self.kind == "loot" then
     local hop = (t * 1.6) % 1
     lift = hop < 0.5 and math.sin(hop * 2 * math.pi) * 5 or 0
-    size = 34 + (hop < 0.5 and math.sin(hop * 2 * math.pi) * 3 or 0)
+    size = base + (hop < 0.5 and math.sin(hop * 2 * math.pi) * 3 or 0)
     self.icon:SetRotation(hop < 0.5 and math.sin(hop * 4 * math.pi) * 0.12 or 0)
   elseif self.kind == "talk" then
     lift = math.sin(t * 2.2) * 1.5
@@ -196,7 +276,7 @@ prompt:SetScript("OnUpdate", function(self, e)
   end
   self.icon:SetSize(size, size)
   self.icon:ClearAllPoints()
-  self.icon:SetPoint("TOP", self, "TOP", 0, -2 + lift)
+  self.icon:SetPoint("CENTER", self, "TOP", 0, -19 + lift)
   for i, dot in ipairs(self.dots) do
     if self.kind == "talk" then
       local k = ((t * 1.4) - i * 0.22) % 1
@@ -237,9 +317,6 @@ function A.SetMoving(on)
     f.box:SetShown(on)
   end
   done:SetShown(on)
-  if on then
-    Z.Print("Drag the prompts, then press Done Moving.")
-  end
   if Z.P then
     Z.After(0, function()
       Z.ApplyAll()
@@ -350,8 +427,15 @@ local function UpdatePrompt(preview)
     FadeTo(prompt, 0)
     return
   end
-  local unit = "softinteract"
+  -- a player whose menu the Interact key opens: a speech bubble with their name
+  local playerUnit = not preview and Z.PlayerMenu and Z.PlayerMenu.Ready() and Z.PlayerMenu.Unit()
+  local unit = playerUnit or "softinteract"
   if not (preview or Z.Truthy(UnitExists, unit)) then
+    FadeTo(prompt, 0)
+    return
+  end
+  -- with the cursor free (Aim Mode off) you click things yourself: no prompt
+  if not preview and not (Z.Look and Z.Look.IsOn()) then
     FadeTo(prompt, 0)
     return
   end
@@ -364,6 +448,9 @@ local function UpdatePrompt(preview)
     elseif not (UnitIsGameObject and Z.Call(UnitIsGameObject, unit)) and not Z.Call(UnitIsPlayer, unit) then
       kind = "talk"
     end
+    if playerUnit then
+      kind = "talk"
+    end
     name = nil
   elseif not moving then
     -- the settings preview walks through all three
@@ -374,12 +461,23 @@ local function UpdatePrompt(preview)
     prompt.clock = 0
     prompt.appear = 0
   end
+  if (p.promptStyle or "enso") ~= prompt.style then
+    SetStyle(p.promptStyle)
+  end
   prompt.icon:SetTexture(Z.MEDIA .. ICONS[kind])
   -- just the key, on a key cap
   local key = InteractKey() or "?"
+  -- the key and the name each have their own size
+  local ks = p.keySize or 1
+  local capOn = STYLES[prompt.style].cap
+  prompt.hint:SetFont(STANDARD_TEXT_FONT, math.floor((capOn and 13 or 15) * ks + 0.5), "OUTLINE")
+  prompt.name:SetFont(STANDARD_TEXT_FONT, p.nameSize or 11, "OUTLINE")
   prompt.hint:SetText(key)
-  prompt.cap:SetWidth(math.max(30, 16 + #key * 9))
-  if p.promptName then
+  prompt.cap:SetHeight(30 * ks)
+  prompt.cap:SetWidth(math.max(30, 16 + #key * 9) * ks)
+  prompt.cap:SetShown(p.promptKey ~= false and STYLES[prompt.style].cap)
+  prompt.hint:SetShown(p.promptKey ~= false)
+  if p.promptName or playerUnit then
     if name then
       prompt.name:SetText(name)
     elseif not pcall(prompt.name.SetText, prompt.name, UnitName(unit)) then

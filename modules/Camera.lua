@@ -66,6 +66,24 @@ local function ApplyBase()
   end
 end
 
+-- Turn Camera Around: a tap turns the view around and leaves it there, holding
+-- the key turns it only while held.
+local turnedAt
+function C.Turn(state)
+  if not FlipCameraYaw then
+    return
+  end
+  if state == "down" then
+    turnedAt = GetTime()
+    pcall(FlipCameraYaw, 180)
+  elseif turnedAt then
+    if GetTime() - turnedAt > 0.3 then
+      pcall(FlipCameraYaw, 180)
+    end
+    turnedAt = nil
+  end
+end
+
 function C.Flip()
   if C.Yield() then
     return

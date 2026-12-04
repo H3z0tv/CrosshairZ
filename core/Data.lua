@@ -80,7 +80,31 @@ Z.PROFILE_DEFAULTS = {
       ["ALT-BUTTON1"] = "ACTIONBUTTON7",
       ["ALT-BUTTON2"] = "ACTIONBUTTON8"
     },
-    macros = {}
+    macros = {},
+    aimSpells = true, -- bar spells on clicks go to what the crosshair is on
+    aimKeys = false, -- the same for the keyboard keys of those bars
+    ground = "Blizzard, Death and Decay, Defile, Flamestrike, Rain of Fire, Shadowfury, Ring of Frost, Heroic Leap, Ravager, Champion's Spear, Volley, Flare, Freezing Trap, Tar Trap, Binding Shot, Healing Rain, Earthquake, Spirit Link Totem, Earthen Wall Totem, Efflorescence, Ursol's Vortex, Power Word: Barrier, Mass Dispel, Sigil of Flame, Sigil of Misery, Sigil of Silence, Sigil of Chains, Infernal Strike, Meteor, Shadow Crash, Summon Infernal"
+  },
+  pmenu = {
+    enabled = true, -- the Player Menu key and hold-Interact work
+    interactKey = true, -- the Interact key opens a player's menu
+    style = "own" -- own: Crosshair Z's menu; game: the game's menu
+  },
+  distance = {
+    enabled = true, -- distance to your target by the crosshair
+    color = true, -- green in melee, yellow in ranged, red out of range
+    size = 11,
+    place = "below", -- above, below, left, right
+    combat = false -- only in combat
+  },
+  photo = {
+    spin = true, -- the camera turns slowly around you
+    speed = 0.06,
+    plates = true -- hide nameplates too
+  },
+  party = {
+    skipSelf = true, -- party cycle leaves you out
+    hud = true -- name and health of the party member you picked, under the crosshair
   },
   lock = {
     behavior = "toggle",
@@ -109,7 +133,10 @@ Z.PROFILE_DEFAULTS = {
     castShake = true,
     head = false,
     colorEnemy = {1, 0.25, 0.25},
-    colorFriend = {0.35, 1, 0.4},
+    colorTarget = {0.35, 1, 0.4},
+    colorFriend = {0.2, 0.85, 1},
+    colorObject = {1, 0.8, 0.2},
+    grow = true,
     colorNeutral = {1, 1, 1}
   },
   smart = {
@@ -134,6 +161,10 @@ Z.PROFILE_DEFAULTS = {
     scale = 1,
     thick = 3,
     arcStyle = "segments",
+    showHealth = true,
+    showPower = true,
+    showTarget = true,
+    showCast = true,
     neon = true,
     numbers = true,
     opacity = 0.9,
@@ -145,7 +176,8 @@ Z.PROFILE_DEFAULTS = {
     pips = true,
     orbs = true,
     pipPlace = "below",
-    pipDistance = 76,
+    radius = 58,
+    pipGap = 18,
     pipSpread = 20,
     pipSize = 14,
     orbColor = "red",
@@ -169,6 +201,10 @@ Z.PROFILE_DEFAULTS = {
     prompt = true,
     promptGlow = false,
     promptName = false,
+    promptKey = true,
+    promptStyle = "enso", -- enso, hex, gem, rune
+    keySize = 1, -- size of the key cap and its letter on the prompt
+    nameSize = 11, -- text size of the name under the prompt
     promptSize = 1,
     promptX = 0,
     promptY = -90
@@ -217,7 +253,8 @@ for key, action in pairs(Z.PROFILE_DEFAULTS.clicks.binds) do
 end
 
 Z.GLOBAL_DEFAULTS = {
-  theme = "green",
+  theme = "mint",
+  language = "en",
   panelScale = 1,
   recent = {},
   cvars = {},
@@ -425,7 +462,6 @@ Z.On("PLAYER_SPECIALIZATION_CHANGED", function(_, unit)
     local name = db.char.spec[SpecIndex()]
     if name and Exists(name) and name ~= db:GetCurrentProfile() then
       db:SetProfile(name)
-      Z.Print("Profile %s for this specialization.", name)
     end
   end
 end)

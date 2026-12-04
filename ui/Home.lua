@@ -19,52 +19,68 @@ end
 local function KeyText(binding)
   local key = GetBindingKey(binding)
   if not key then
-    return "|cff909090not bound|r"
+    return "|cff909090" .. Z.L("not bound") .. "|r"
   end
   return (GetBindingText and GetBindingText(key)) or key
 end
 
 local function OnOff(v)
-  return v and (W.AccentHex() .. "On|r") or "|cff909090Off|r"
+  return v and (W.AccentHex() .. Z.L("On") .. "|r") or ("|cff909090" .. Z.L("Off") .. "|r")
 end
 
 ---------------------------------------------------------------------------
 -- Home
 ---------------------------------------------------------------------------
+local function Heading(parent, text, y)
+  local bar = parent:CreateTexture(nil, "ARTWORK")
+  bar:SetSize(2, 14)
+  bar:SetPoint("TOPLEFT", 0, y - 3)
+  bar:SetColorTexture(W.Accent())
+  local t = W.Text(parent, 14)
+  t:SetPoint("TOPLEFT", 10, y - 3)
+  t:SetText(text)
+end
+
 function Home.Build(host, width, refreshers)
   local y = 0
-  -- player card
-  local player = Card(host, width, 76)
+  local gap = 10
+  -- hero card: the addon and who is playing
+  local player = Card(host, width, 58)
   player:SetPoint("TOPLEFT", 0, y)
-  local name = W.Text(player, 18)
-  name:SetPoint("TOPLEFT", 16, -14)
+  local tint = player:CreateTexture(nil, "BACKGROUND", nil, 1)
+  tint:SetAllPoints()
+  local r0, g0, b0 = W.Accent()
+  tint:SetColorTexture(r0, g0, b0, 0.13)
+  local edge = player:CreateTexture(nil, "ARTWORK")
+  edge:SetWidth(3)
+  edge:SetPoint("TOPLEFT", 1, -1)
+  edge:SetPoint("BOTTOMLEFT", 1, 1)
+  edge:SetColorTexture(r0, g0, b0, 0.9)
+  local title = W.Text(player, 18)
+  title:SetPoint("TOPLEFT", 16, -11)
+  title:SetText("Crosshair Z")
   local info = W.Text(player, 12, C.muted)
-  info:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -6)
+  info:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -5)
   local logo = player:CreateTexture(nil, "ARTWORK")
-  logo:SetSize(52, 52)
-  logo:SetPoint("RIGHT", -14, 0)
+  logo:SetSize(42, 42)
+  logo:SetPoint("RIGHT", -10, 0)
   logo:SetTexture(Z.MEDIA .. "logo")
   refreshers[#refreshers + 1] = function()
     local r, g, b = Z.ClassColor()
-    name:SetText(UnitName("player") or "")
-    name:SetTextColor(r, g, b)
-    local spec = ""
-    if GetSpecialization and GetSpecializationInfo then
-      local idx = Z.Call(GetSpecialization)
-      if idx then
-        spec = select(2, Z.CallAll(GetSpecializationInfo, idx)) or ""
-      end
-    end
-    info:SetText(string.format("Level %s %s %s   ·   Profile %s%s|r", UnitLevel("player") or "?", spec,
-      UnitClass("player") or "", W.AccentHex(), Z.profileName or "Default"))
+    local hex = string.format("|cff%02x%02x%02x", math.floor(r * 255), math.floor(g * 255), math.floor(b * 255))
+    info:SetText(string.format("%s%s|r  -  Level %s %s", hex, UnitName("player") or "", UnitLevel("player") or "?",
+      UnitClass("player") or ""))
   end
-  y = y - 86
+  y = y - 58 - 16
 
-  -- status cards
+  -- status cards, three per row
   local status = {
     {"Aim Mode Key", function()
       return KeyText("CROSSHAIRZ_LOOK")
     end, "look"},
+    {"Profile", function()
+      return Z.profileName or "Default"
+    end, "profiles"},
     {"Crosshair Aim", function()
       return OnOff(Z.P.aim.enabled)
     end, "aim"},
@@ -75,19 +91,19 @@ function Home.Build(host, width, refreshers)
       return OnOff(Z.P.clicks.enabled)
     end, "clicks"}
   }
-  local gap = 8
-  local cw = (width - gap * 3) / 4
+  local cw = (width - gap * 2) / 3
   for i, s in ipairs(status) do
     local f = CreateFrame("Button", nil, host)
-    f:SetSize(cw, 64)
-    f:SetPoint("TOPLEFT", (i - 1) * (cw + gap), y)
+    f:SetSize(cw, 50)
+    f:SetPoint("TOPLEFT", ((i - 1) % 3) * (cw + gap), y - math.floor((i - 1) / 3) * (50 + gap))
     W.Fill(f, C.card)
     W.Outline(f, C.line)
-    local t = W.Text(f, 11, C.muted)
-    t:SetPoint("TOPLEFT", 12, -12)
+    W.Wash(f, 0, 0.04)
+    local t = W.Text(f, 10, C.muted)
+    t:SetPoint("TOPLEFT", 12, -10)
     t:SetText(s[1])
-    local v = W.Text(f, 15)
-    v:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -8)
+    local v = W.Text(f, 14)
+    v:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -5)
     v:SetPoint("RIGHT", -8, 0)
     f:SetScript("OnClick", function()
       Z.Panel.Show(s[3])
@@ -97,51 +113,56 @@ function Home.Build(host, width, refreshers)
       v:SetText(s[2]())
     end
   end
-  y = y - 74
+  y = y - math.ceil(#status / 3) * (50 + gap) - 10
 
   -- quick actions
-  local qa = Card(host, width, 92)
-  qa:SetPoint("TOPLEFT", 0, y)
-  local qt = W.Text(qa, 13)
-  qt:SetPoint("TOPLEFT", 12, -12)
-  qt:SetText(W.AccentHex() .. "Quick Actions|r")
+  Heading(host, "Quick Actions", y)
+  y = y - 28
   local actions = {
-    {"Setup Wizard", function()
-      Z.Panel.Hide()
-      Z.Wizard.Open()
-    end},
     {"Move Prompts", function()
       Z.Panel.Hide()
       Z.Assist.SetMoving(true)
     end},
+    {"Profiles", function()
+      Z.Panel.Show("profiles")
+    end},
+    {"Setup Wizard", function()
+      Z.Panel.Hide()
+      Z.Wizard.Open()
+    end},
     {"Patch Notes", function()
       Z.Panel.Show("notes")
+    end},
+    {"Reload UI", function()
+      ReloadUI()
     end},
     {"Undo All Changes", function()
       Z.Panel.Confirm("Put back your game settings and turn Crosshair Z off? The UI will reload.", Z.Undo)
     end}
   }
-  local bw = (width - 24 - gap * 3) / 4
   for i, a in ipairs(actions) do
-    local b = W.Button(qa, a[1], bw, 32, a[2])
-    b:SetPoint("TOPLEFT", 12 + (i - 1) * (bw + gap), -42)
+    local b = W.Button(host, a[1], cw, 24, a[2])
+    b.label:SetFont(W.FONT, 11, "")
+    b:SetPoint("TOPLEFT", ((i - 1) % 3) * (cw + gap), y - math.floor((i - 1) / 3) * 31)
   end
-  y = y - 102
+  y = y - 62 - 12
 
   -- recent pages
-  local rc = Card(host, width, 92)
-  rc:SetPoint("TOPLEFT", 0, y)
-  local rt = W.Text(rc, 13)
-  rt:SetPoint("TOPLEFT", 12, -12)
-  rt:SetText(W.AccentHex() .. "Recent Pages|r")
+  local rt = W.Text(host, 13)
+  rt:SetPoint("TOPLEFT", 0, y)
+  rt:SetText("Recent Pages")
+  y = y - 22
   local slots = {}
   for i = 1, 4 do
-    local b = W.Button(rc, "", bw, 32)
-    b:SetPoint("TOPLEFT", 12 + (i - 1) * (bw + gap), -42)
+    local b = W.Button(host, "", width, 22)
+    b.label:ClearAllPoints()
+    b.label:SetPoint("LEFT", 10, 0)
+    b.label:SetFont(W.FONT, 11, "")
+    b:SetPoint("TOPLEFT", 0, y - (i - 1) * 27)
     slots[i] = b
   end
-  local empty = W.Text(rc, 12, C.muted)
-  empty:SetPoint("TOPLEFT", 12, -50)
+  local empty = W.Text(host, 11, C.muted)
+  empty:SetPoint("TOPLEFT", 2, y - 4)
   empty:SetText("Pages you open show up here.")
   refreshers[#refreshers + 1] = function()
     local recent = Z.G.recent
@@ -155,7 +176,7 @@ function Home.Build(host, width, refreshers)
         end
       end
       if page then
-        b:SetLabel(page.title)
+        b:SetLabel(page.section .. " / " .. page.title)
         b:SetScript("OnClick", function()
           Z.Panel.Show(page.key)
         end)
@@ -165,14 +186,14 @@ function Home.Build(host, width, refreshers)
       end
     end
   end
-  y = y - 102
+  y = y - 4 * 27 - 8
 
   local tip = W.Text(host, 11, C.muted)
   tip:SetPoint("TOPLEFT", 2, y)
   tip:SetWidth(width)
   tip:SetWordWrap(true)
   tip:SetText("Commands: /cz opens this window (/cz look, /cz crosshair, /cz hud... open a page), /cz wizard, /cz move, /cz status, /cz export, /cz import, /czundo.")
-  return -y + 20
+  return -y + 30
 end
 
 ---------------------------------------------------------------------------
@@ -288,7 +309,6 @@ function Wizard.Open()
       if wiz.step == #STEPS then
         wiz:Hide()
         Z.G.wizardDone = true
-        Z.Print("All set. Open /cz any time for more.")
       else
         ShowStep(wiz.step + 1)
       end

@@ -1,4 +1,5 @@
 -- Crosshair Z
+-- Copyright (C) 2026 H3z0. Free software under the GNU GPL v3 or later; see LICENSE.txt.
 -- Core: shared namespace, event and message hub, timers, safe API calls, printing.
 
 local ADDON, Z = ...

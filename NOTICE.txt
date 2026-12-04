@@ -1,7 +1,18 @@
-Crosshair Z includes these third-party libraries in the Libs folder. They are not part of
-Crosshair Z's own code and stay under their own licenses.
+Crosshair Z
+Copyright (C) 2026 H3z0
+
+This program is free software: you can redistribute it and/or modify it under the terms
+of the GNU General Public License as published by the Free Software Foundation, either
+version 3 of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+See the GNU General Public License in LICENSE.txt for more details.
+
+Third-party libraries in the Libs folder are not part of Crosshair Z's own code and stay
+under their own licenses, which allow them to be shipped with a GPL program:
 
 - LibStub, by the LibStub team (public domain)
-- CallbackHandler-1.0, by the Ace3 Development Team
-- AceAddon-3.0, AceEvent-3.0, AceDB-3.0, AceConsole-3.0 (Ace3), Copyright (c) 2007 Ace3 Development Team.
-  All rights reserved. Used under the Ace3 license: https://www.wowace.com/projects/ace3
+- CallbackHandler-1.0, by the Ace3 Development Team (BSD-style Ace3 license)
+- AceAddon-3.0, AceEvent-3.0, AceDB-3.0, AceConsole-3.0 (Ace3), Copyright (c) 2007
+  Ace3 Development Team. BSD-style license: https://www.wowace.com/projects/ace3

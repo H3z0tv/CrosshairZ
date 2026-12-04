@@ -185,7 +185,7 @@ end
 
 local function ThemeChoices()
   local out = {}
-  for _, k in ipairs({"green", "ice", "gold", "crimson", "violet"}) do
+  for _, k in ipairs(W.THEME_ORDER) do
     out[#out + 1] = {k, W.THEMES[k][1]}
   end
   return out
@@ -194,18 +194,44 @@ end
 ---------------------------------------------------------------------------
 -- Mouse Actions rows
 ---------------------------------------------------------------------------
+local function MacroChoices(current)
+  local out = {}
+  local found = false
+  for _, m in ipairs(Z.Clicks.Macros()) do
+    local icon = m.icon and ("|T" .. m.icon .. ":14:14:0:0|t ") or ""
+    out[#out + 1] = {m.name, icon .. m.name}
+    if m.name == current then
+      found = true
+    end
+  end
+  if current and current ~= "" and not found then
+    table.insert(out, 1, {current, current .. " |cffff6060(not on this character)|r"})
+  end
+  if #out == 0 then
+    out[1] = {"", "|cff909090You have no macros yet|r"}
+  end
+  return out
+end
+
 local function ClickItems()
   local items = {}
   for _, k in ipairs(Z.CLICK_KEYS) do
     local key = k.key
     items[#items + 1] = D(k.name, "clicks.binds." .. key, ActionChoices, "What this click does while Aim Mode is on.",
       {disabled = Off("clicks.enabled")})
-    items[#items + 1] = I(k.name .. " - Macro Name", "clicks.macros." .. key,
-      "Name of a macro to run (choose Run Macro above).", {
-        disabled = function()
-          return not Z.P.clicks.enabled or Z.P.clicks.binds[key] ~= "MACRO"
-        end
-      })
+    items[#items + 1] = {
+      type = "select",
+      label = "     Macro",
+      path = "clicks.macros." .. key,
+      desc = "The macro this click runs. Lists your account and character macros.",
+      choices = function()
+        return MacroChoices(Z.P.clicks.macros[key])
+      end,
+      visible = function()
+        return Z.P.clicks.binds[key] == "MACRO"
+      end,
+      disabled = Off("clicks.enabled")
+    }
   end
   return items
 end
@@ -249,7 +275,7 @@ Z.Pages = {
      return Z.Home.BuildNotes(...)
    end},
 
-  {key = "look", title = "Aim Mode", subtitle = "Aim Mode keys, cursor unlock, tooltips", section = "Aim",
+  {key = "look", title = "Aim Mode", subtitle = "Aim Mode keys, auto cursor, tooltips", section = "Aim",
    cards = {
      {title = "Keys", note = "Aim Mode turns the camera with your mouse without holding a button.", items = {
        Key("Aim Mode - Toggle", "CROSSHAIRZ_LOOK", "Press to turn Aim Mode on or off."),
@@ -259,12 +285,18 @@ Z.Pages = {
      }},
      {title = "Auto Cursor", items = {
        T("Aim Mode On At Login", "look.startOn", "Aim Mode starts on when you log in, like the default for this kind of addon. Off: press the key to start it."),
-       T("Free The Cursor For Game Windows", "look.unlockPanels", "Bags, map, character panel, vendors, dialogs and similar windows free the cursor and Aim Mode comes back when they close."),
+       T("Free The Cursor For Game Windows", "look.unlockPanels", "Character, inspect, bags, bank, map, vendors, dialogs and other windows (also from addons, like bag addons) free the cursor, and Aim Mode comes back when they close."),
        T("Free The Cursor On A Vendor Mount", "look.vendorMount", "Frees the cursor while you sit on a mount with vendors."),
        T("Pulse Cursor When Freed", "look.pulse", "A ring shows where your cursor is when Aim Mode turns off."),
        S("Camera Turn Speed", "look.turnSpeed", 30, 360, 5, "How fast the camera turns with the mouse.", {disabled = function()
          return Z.Camera.Yield()
        end})
+     }},
+     {title = "Player Menu", note = "With the crosshair on another player, open their menu: Whisper, Inspect, Invite, Trade, Duel and the rest. Your target stays on them. The cursor is freed while the menu is open. Out of combat.", items = {
+       T("Enable Player Menu", "pmenu.enabled"),
+       D("Menu", "pmenu.style", {{"own", "Crosshair Z menu"}, {"game", "Game menu"}}, "Crosshair Z's menu fades in beside the crosshair with the most used actions and More Options for the rest. The game's menu opens at the cursor.", {disabled = Off("pmenu.enabled")}),
+       Key("Player Menu Key", "CLICK CrosshairZPlayerMenu:LeftButton"),
+       T("Interact Key Opens It", "pmenu.interactKey", "Press your Interact key with the crosshair on a player. On NPCs and objects Interact works as usual.", {disabled = Off("pmenu.enabled")})
      }},
      {title = "Feel", items = {
        T("Weapons Follow Aim Mode", "look.sheathe", "Draws your weapons when Aim Mode turns on and puts them away when it turns off (out of combat)."),
@@ -332,11 +364,35 @@ Z.Pages = {
    cards = {
      {title = "Mouse Actions", note = "While Aim Mode is on, your clicks run these actions. With Aim Mode off, your mouse works as usual.", items = (function()
        local items = {T("Enable Mouse Actions", "clicks.enabled", nil, {full = true})}
+       items[#items + 1] = Txt(function()
+         local off = Z.Clicks.OffBarsText()
+         return off and ("|cffff7050" .. off .. " looks turned off in Edit Mode. If a click on it does nothing, turn the bar on.|r") or ""
+       end, {visible = function()
+         return Z.Clicks.OffBarsText() ~= nil
+       end})
        for _, it in ipairs(ClickItems()) do
          items[#items + 1] = it
        end
        return items
-     end)()}
+     end)()},
+     {title = "Spells Go Where You Aim", note = "Spells on your action bars go to what the crosshair is on, without targeting it first: harmful spells to the enemy, helpful spells to the friend (or the usual target when you aim at nothing). Ground spells from the list below drop on the crosshair at once, with no circle to place. Macros and items work as usual.", items = {
+       T("Mouse Clicks", "clicks.aimSpells", "Bar spells you run with Mouse Actions go where you aim.", {disabled = Off("clicks.enabled")}),
+       T("Keyboard Keys Too", "clicks.aimKeys", "The keyboard keys of Bars 1 to 8 work the same way. If your action bar addon sets its own keys, leave this off.", {disabled = Off("clicks.enabled")}),
+       {type = "multiline", label = "Ground Spells", path = "clicks.ground", height = 70, desc = "Spell names, separated by commas. These drop on the crosshair."},
+       Txt("Druids and Rogues: Bar 1 changes with forms and stealth, so it keeps working the normal way. Use Bars 2 to 8 for aimed spells.")
+     }},
+     {title = "Healer Mode", note = "A key that switches healing spells on your clicks (and keys, if on) to friends: the friend under the crosshair, else your friendly target, else you. Works in combat. A small tag above the crosshair shows while it's on. Needs Spells Go Where You Aim.", items = {
+       Key("Healer Mode Key", "CLICK CrosshairZHealMode:LeftButton")
+     }},
+     {title = "Party Cycle", note = "Keys that step through your party or raid as your target, in combat too. The picked member's name and health show under the crosshair.", items = {
+       Key("Next Member", "CLICK CrosshairZPartyNext:LeftButton"),
+       Key("Previous Member", "CLICK CrosshairZPartyPrev:LeftButton"),
+       T("Leave Me Out", "party.skipSelf", "In a party, the cycle skips you."),
+       T("Name And Health Under Crosshair", "party.hud")
+     }},
+     {title = "Turn Camera Around", note = "Tap the key to turn the view around and leave it there, tap again to turn back. Hold it to look behind you only while held.", items = {
+       Key("Turn Camera Around", "CROSSHAIRZ_TURN")
+     }}
    }},
 
   {key = "crosshair", title = "Crosshair", subtitle = "Style, size, states and colors", section = "Crosshair", toggle = "cross.enabled",
@@ -365,9 +421,20 @@ Z.Pages = {
        end)
      }},
      {title = "Colors", items = {
-       Col("Enemy", "cross.colorEnemy"),
-       Col("Friendly", "cross.colorFriend"),
-       Col("Nothing / Object", "cross.colorNeutral")
+       Col("Looking At An Enemy", "cross.colorEnemy", "The enemy under the crosshair is not your target yet."),
+       Col("Enemy Targeted", "cross.colorTarget", "You have that enemy targeted."),
+       Col("Friendly NPC Or Player", "cross.colorFriend", "A friendly unit is under the crosshair."),
+       Col("Object Or Corpse", "cross.colorObject", "Something to use or loot is under the crosshair."),
+       Col("Nothing", "cross.colorNeutral", "Nothing under the crosshair and no enemy target."),
+       T("Grow On Units And Objects", "cross.grow", "The crosshair grows a little and gets brighter while it is on something.")
+     }},
+     {title = "Distance", note = "How far your target is, shown by the crosshair. The game gives no exact distance, so it is measured with your own spells' ranges: under 5 yd, under 30 yd and so on.", items = {
+       T("Show Distance", "distance.enabled"),
+       T("Color By Range", "distance.color", "Green in melee range, yellow in ranged range, red when out of range.", {disabled = Off("distance.enabled")}),
+       T("Only In Combat", "distance.combat", nil, {disabled = Off("distance.enabled")}),
+       D("Position", "distance.place", {{"above", "Above"}, {"below", "Below"}, {"left", "Left"}, {"right", "Right"}}, nil,
+         {disabled = Off("distance.enabled")}),
+       S("Text Size", "distance.size", 8, 20, 1, nil, {disabled = Off("distance.enabled")})
      }}
    }},
 
@@ -385,11 +452,10 @@ Z.Pages = {
        T("Hide On Dead Targets", "smart.hideDead", nil, {disabled = Off("smart.enabled")}),
        T("Hide When Out Of Range", "smart.hideRange", nil, {disabled = Off("smart.enabled")})
      }},
-     {title = "Range Colors", note = "Green in melee range, yellow in range of your ranged spells, red when nothing reaches. Spells are picked from your action bars, or set your own.", items = {
+     {title = "Range Colors", note = "Changes the Enemy Targeted color by distance: it stays green in melee range, turns yellow when only your ranged spells reach, and takes the Out Of Range color when nothing reaches. Spells are picked from your action bars, or set your own.", items = {
        T("Range Colors", "smart.range", nil, {full = true, disabled = Off("smart.enabled")}),
        I("Melee Check Spell", "smart.meleeSpell", "Optional. Spell name or ID. Empty uses auto attack.", {disabled = Off("smart.range")}),
        I("Ranged Check Spell", "smart.rangedSpell", "Optional. Spell name or ID. Empty picks one from your bars.", {disabled = Off("smart.range")}),
-       Col("Melee", "smart.colorMelee", nil, {disabled = Off("smart.range")}),
        Col("Ranged", "smart.colorRanged", nil, {disabled = Off("smart.range")}),
        Col("Out Of Range", "smart.colorOut", nil, {disabled = Off("smart.range")})
      }}
@@ -401,10 +467,15 @@ Z.Pages = {
      {title = "Arcs", note = "Your health and power on the left, your target's health and cast on the right.", items = {
        T("Show Crosshair HUD", "hud.enabled", nil, {full = true}),
        D("Show HUD", "hud.show", {{"combat", "Only in combat"}, {"target", "In combat or with a target"}, {"always", "Always"}}, nil, {disabled = Off("hud.enabled")}),
+       T("Your Health", "hud.showHealth", "Outer arc on the left.", {disabled = Off("hud.enabled")}),
+       T("Your Power", "hud.showPower", "Inner arc on the left: mana, energy, rage and so on.", {disabled = Off("hud.enabled")}),
+       T("Target Health", "hud.showTarget", "Outer arc on the right.", {disabled = Off("hud.enabled")}),
+       T("Target Cast", "hud.showCast", "Inner arc on the right.", {disabled = Off("hud.enabled")}),
        D("Arc Style", "hud.arcStyle", {{"segments", "Quarter Marks"}, {"smooth", "Smooth"}}, nil, {disabled = Off("hud.enabled")}),
        T("Neon Glow", "hud.neon", "A soft glow around the filled part of each arc.", {disabled = Off("hud.enabled")}),
        T("Show Percent", "hud.numbers", "Your health and your target's health as a number under the arcs.", {disabled = Off("hud.enabled")}),
        S("Arc Thickness", "hud.thick", 1, 6, 1, "How thick the arcs are, from 1 (hairline) to 6 (heavy).", {disabled = Off("hud.enabled")}),
+       S("Ring Size", "hud.radius", 30, 120, 1, "How far the arcs sit from the crosshair. Lower brings them closer.", {disabled = Off("hud.enabled")}),
        S("HUD Size", "hud.scale", 0.25, 2, 0.05, nil, {pct = true, disabled = Off("hud.enabled")}),
        S("HUD Opacity", "hud.opacity", 0.1, 1, 0.05, nil, {pct = true, disabled = Off("hud.enabled")}),
        S("Arc Background", "hud.track", 0, 1, 0.05, "How visible the dark rim and the empty part of each arc are.", {pct = true, disabled = Off("hud.enabled")}),
@@ -417,7 +488,7 @@ Z.Pages = {
        T("Show Class Resources", "hud.pips", nil, {disabled = Off("hud.enabled")}),
        T("Orb Style", "hud.orbs", "Gold-ringed animated orbs. Off: small dots.", {disabled = Off("hud.pips")}),
        D("Placement", "hud.pipPlace", {{"below", "Below"}, {"above", "Above"}, {"left", "Left"}, {"right", "Right"}}, nil, {disabled = Off("hud.pips")}),
-       S("Distance", "hud.pipDistance", 70, 160, 1, nil, {disabled = Off("hud.pips")}),
+       S("Distance From Ring", "hud.pipGap", 4, 80, 1, "How far outside the arcs the orbs sit.", {disabled = Off("hud.pips")}),
        S("Spacing", "hud.pipSpread", 10, 40, 1, nil, {disabled = Off("hud.pips")}),
        S("Size", "hud.pipSize", 8, 32, 1, nil, {disabled = Off("hud.pips")}),
        D("Orb Color", "hud.orbColor", {{"red", "Red"}, {"resource", "Color per resource"}}, nil, {disabled = Off("hud.orbs")}),
@@ -448,7 +519,6 @@ Z.Pages = {
    cards = {
      {title = "General", items = {
        T("Enable Prompts", "assist.enabled", nil, {full = true}),
-       T("Show Keybinds", "assist.keybind", "Shows the key (or your mouse click in Aim Mode) next to the suggested spell.", {disabled = Off("assist.enabled")}),
        S("Opacity", "assist.opacity", 0.2, 1, 0.05, nil, {pct = true, disabled = Off("assist.enabled")}),
        B("Move Prompts", function()
          Z.Panel.Hide()
@@ -460,12 +530,18 @@ Z.Pages = {
      end, items = {
        T("Show Suggested Cast", "assist.spell", nil, {disabled = Off("assist.enabled")}),
        T("Only In Combat", "assist.spellCombat", nil, {disabled = Off("assist.spell")}),
+       T("Show Spell Keybind", "assist.keybind", "The key (or your mouse click in Aim Mode) under the suggested spell.", {disabled = Off("assist.spell")}),
        S("Icon Size", "assist.spellSize", 24, 80, 1, nil, {disabled = Off("assist.spell")})
      }},
      {title = "Interaction Prompt", note = "A moving icon and your interact key when the crosshair is on something: a hopping bag for loot, a typing speech bubble for talking, a turning gear for objects.", items = {
        T("Show Interaction Prompt", "assist.prompt", nil, {disabled = Off("assist.enabled")}),
+       D("Prompt Style", "assist.promptStyle", {{"enso", "Enso"}, {"hex", "Hex Cell"}, {"gem", "Gold Gem"}, {"rune", "Rune Circle"}},
+         "How the prompt looks: a brush circle, a hexagon, a gem in a gold setting, or a turning ring of runes.", {disabled = Off("assist.prompt")}),
        T("Glow", "assist.promptGlow", nil, {disabled = Off("assist.prompt")}),
+       T("Show Interact Key", "assist.promptKey", "The key cap under the prompt icon.", {disabled = Off("assist.prompt")}),
        T("Show Name", "assist.promptName", "Shows the name of what you aim at under the key.", {disabled = Off("assist.prompt")}),
+       S("Key Size", "assist.keySize", 0.5, 2, 0.05, "Size of the key cap and its letter, on its own.", {disabled = Off("assist.prompt"), pct = true}),
+       S("Name Text Size", "assist.nameSize", 8, 24, 1, "Size of the name under the prompt, on its own.", {disabled = Off("assist.prompt")}),
        S("Prompt Size", "assist.promptSize", 0.6, 1.6, 0.05, nil, {pct = true, disabled = Off("assist.prompt")})
      }}
    }},
@@ -511,6 +587,15 @@ Z.Pages = {
        return not Z.Camera.Yield()
      end, items = {
        T("Motion Sickness Protection", "camera.safe", "Crosshair Z never moves the camera off-center or makes it follow head movement.", {full = true})
+     }},
+     {title = "Photo Mode", note = "Hides the whole interface and the crosshair, and slowly turns the camera around your character for screenshots. Press the key again, Esc, or start a fight to leave it.", items = {
+       Key("Photo Mode Key", "CROSSHAIRZ_PHOTO"),
+       T("Turn Around You", "photo.spin"),
+       S("Turn Speed", "photo.speed", 0.02, 0.3, 0.01, nil, {disabled = Off("photo.spin")}),
+       T("Hide Nameplates", "photo.plates"),
+       B("Start Photo Mode", function()
+         Z.Photo.Start()
+       end)
      }}
    }},
 

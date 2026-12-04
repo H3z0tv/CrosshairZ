@@ -8,6 +8,12 @@ _G.BINDING_NAME_CROSSHAIRZ_LOOK = "Aim Mode - Toggle"
 _G.BINDING_NAME_CROSSHAIRZ_HOLD = "Aim Mode - Hold To Free Cursor"
 _G.BINDING_NAME_CROSSHAIRZ_LOCK = "Target Hold"
 _G.BINDING_NAME_CROSSHAIRZ_FLIP = "Flip Camera Shoulder"
+_G.BINDING_NAME_CROSSHAIRZ_TURN = "Turn Camera Around (tap / hold)"
+_G.BINDING_NAME_CROSSHAIRZ_PHOTO = "Photo Mode - On / Off"
+_G["BINDING_NAME_CLICK CrosshairZPlayerMenu:LeftButton"] = "Player Menu (player under the crosshair)"
+_G["BINDING_NAME_CLICK CrosshairZHealMode:LeftButton"] = "Healer Mode - On / Off"
+_G["BINDING_NAME_CLICK CrosshairZPartyNext:LeftButton"] = "Party - Next Member"
+_G["BINDING_NAME_CLICK CrosshairZPartyPrev:LeftButton"] = "Party - Previous Member"
 _G["BINDING_NAME_CLICK CrosshairZNextEnemy:LeftButton"] = "Hold Cycle - Next Enemy"
 _G["BINDING_NAME_CLICK CrosshairZPrevEnemy:LeftButton"] = "Hold Cycle - Previous Enemy"
 
@@ -32,6 +38,7 @@ end
 
 function Z.ace:OnInitialize()
   Z.LoadData()
+  Z.W.UseLanguage()
 end
 
 function Z.ace:OnEnable()
@@ -81,6 +88,10 @@ local function Command(input)
     Z.Panel.Confirm("Put back your game settings and turn Crosshair Z off? The UI will reload.", Z.Undo)
   elseif Z.slashExtra and Z.slashExtra[input] then
     Z.slashExtra[input]()
+  elseif input == "inspectlog" then
+    Z.PlayerMenu.ToggleInspectLog()
+  elseif input == "photo" then
+    Z.Photo.Toggle()
   elseif input == "status" then
     Z.Look.Status()
   elseif input == "debug" then
